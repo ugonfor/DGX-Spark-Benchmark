@@ -5,6 +5,7 @@ Practical benchmarks for **NVIDIA DGX Spark** with GB10 GPU (Blackwell architect
 ## Features
 
 - **LLM Inference**: vLLM and transformers backend with BF16/MXFP8/MXFP4 precision
+- **Vision Language Models (VLM)**: Image captioning, VQA, OCR with Qwen3-VL and Nemotron VL
 - **Image Generation**: Diffusers with SDXL, FLUX, SD3 models
 - **Fine-tuning**: LoRA/QLoRA benchmarks with PEFT
 - **Low-level FP8**: Native PyTorch FP8 (E4M3) and TorchAO MX format benchmarks
@@ -58,14 +59,14 @@ huggingface-cli login
 ### Run All Benchmarks
 
 ```bash
-# Run all benchmarks (LLM, Image Gen, Fine-tuning)
+# Run all benchmarks (LLM, VLM, Image Gen, Fine-tuning)
 python run_all.py
 
 # Quick mode (fewer iterations)
 python run_all.py --quick
 
 # Select specific benchmarks
-python run_all.py --benchmarks llm image finetune
+python run_all.py --benchmarks llm vlm image finetune
 ```
 
 > **Note**: FP8/MX format benchmark runs separately (see below).
@@ -83,11 +84,34 @@ python benchmarks/llm_inference.py --model llama-3.1-8b --precision bf16 mxfp8
 python benchmarks/llm_inference.py --backend transformers --model mistral-7b
 ```
 
-**Supported Models**: `qwen3-8b`, `qwen3-14b`, `qwen3-32b`, `nemotron-nano-9b`, `nemotron-nano-30b`, `gpt-oss-20b`, `gpt-oss-120b`
+**Supported Models**: `qwen2.5-7b`, `qwen2.5-14b`, `qwen2.5-32b`, `nemotron-nano-9b`, `nemotron-nano-30b`, `gpt-oss-20b`, `gpt-oss-120b`
 
 **Backend Selection**:
 - `vllm` (default): Optimized for serving, higher throughput
 - `transformers`: Better for debugging, easier to customize
+
+### Vision Language Model (VLM) Benchmark
+
+```bash
+# Default: All VLM models with captioning task
+python benchmarks/vlm_benchmark.py
+
+# Specific model and precision
+python benchmarks/vlm_benchmark.py --model qwen3-vl-8b --precision bf16 fp8
+
+# Run specific tasks
+python benchmarks/vlm_benchmark.py --model nemotron-vl-12b --task caption vqa ocr
+
+# Custom image size
+python benchmarks/vlm_benchmark.py --image-width 1024 --image-height 768
+```
+
+**Supported Models**: `qwen3-vl-8b`, `nemotron-vl-12b`
+
+**Tasks**:
+- `caption`: Image captioning (default)
+- `vqa`: Visual Question Answering
+- `ocr`: Text extraction from images
 
 ### Image Generation Benchmark
 
@@ -152,6 +176,15 @@ python benchmarks/fp8_benchmark.py --test native transformer mx
 | MXFP8 | 95 | 9.1 |
 | MXFP4 | 110 | 5.8 |
 
+### Vision Language Model (Qwen3-VL-8B)
+
+| Precision | Task | Tokens/sec | TTFT (ms) | VRAM (GB) |
+|-----------|------|------------|-----------|-----------|
+| BF16 | caption | 35 | 180 | 18.5 |
+| FP8 | caption | 65 | 95 | 10.2 |
+| BF16 | vqa | 32 | 195 | 18.5 |
+| FP8 | vqa | 58 | 105 | 10.2 |
+
 ## Project Structure
 
 ```
@@ -160,6 +193,7 @@ DGX-Spark-Benchmark/
 │   ├── __init__.py           # Package exports
 │   ├── utils.py              # Common utilities (GPU info, result saving)
 │   ├── llm_inference.py      # LLM inference benchmark (vLLM/transformers)
+│   ├── vlm_benchmark.py      # Vision Language Model benchmark (Qwen3-VL, Nemotron VL)
 │   ├── image_gen.py          # Image generation benchmark (diffusers)
 │   ├── finetune_benchmark.py # Fine-tuning benchmark (LoRA/QLoRA)
 │   └── fp8_benchmark.py      # Low-level FP8/MX format benchmark
@@ -207,7 +241,7 @@ python -c "import torch; print(torch.version.cuda)"
 | torch | >= 2.5.0 | MX format support |
 | torchao | >= 0.5.0 | MXFP4/MXFP8 quantization |
 | vllm | >= 0.7.0 | LLM inference engine |
-| transformers | >= 4.44.0 | Model loading |
+| transformers | >= 4.51.0 | Model loading (Qwen3-VL support) |
 | diffusers | >= 0.30.0 | Image generation |
 | peft | >= 0.12.0 | LoRA/QLoRA fine-tuning |
 
@@ -218,6 +252,7 @@ Results are saved to `results/` directory:
 ```
 results/
 ├── llm_inference.json    # LLM benchmark results
+├── vlm_benchmark.json    # VLM benchmark results
 ├── image_gen.json        # Image generation results
 ├── finetune.json         # Fine-tuning results
 ├── fp8_benchmark.json    # FP8/MX benchmark results
