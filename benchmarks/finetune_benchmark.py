@@ -45,27 +45,27 @@ class FinetuneResult:
 
 # Model configurations
 MODEL_CONFIGS = {
-    # 8B class
+    # 8B-9B class
     "qwen3-8b": {
         "model_id": "Qwen/Qwen3-8B",
         "supports_qlora": True,
     },
-    "llama-3.1-8b": {
-        "model_id": "meta-llama/Llama-3.1-8B",
+    "nemotron-nano-9b": {
+        "model_id": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
         "supports_qlora": True,
     },
-    # 14B-24B class
+    # 14B-20B class
     "qwen3-14b": {
         "model_id": "Qwen/Qwen3-14B",
         "supports_qlora": True,
     },
-    "mistral-small-24b": {
-        "model_id": "mistralai/Mistral-Small-24B-Base-2501",
-        "supports_qlora": True,
-    },
-    # 20B+ class
     "gpt-oss-20b": {
         "model_id": "openai/gpt-oss-20b",
+        "supports_qlora": True,
+    },
+    # 30B+ class
+    "nemotron-nano-30b": {
+        "model_id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-Base-BF16",
         "supports_qlora": True,
     },
     "qwen3-32b": {

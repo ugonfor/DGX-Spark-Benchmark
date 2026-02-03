@@ -50,38 +50,38 @@ PREFILL_ESTIMATE_FACTOR = 0.2
 
 # Model configurations with HuggingFace IDs
 MODEL_CONFIGS = {
-    # 8B class (small, fast)
+    # 8B-9B class (small, fast)
     "qwen3-8b": {
         "bf16": "Qwen/Qwen3-8B-Instruct",
         "mxfp8": "Qwen/Qwen3-8B-Instruct",
         "mxfp4": "Qwen/Qwen3-8B-Instruct",
     },
-    "llama-3.1-8b": {
-        "bf16": "meta-llama/Llama-3.1-8B-Instruct",
-        "mxfp8": "meta-llama/Llama-3.1-8B-Instruct",
-        "mxfp4": "meta-llama/Llama-3.1-8B-Instruct",
+    "nemotron-nano-9b": {
+        "bf16": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+        "mxfp8": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+        "mxfp4": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
     },
-    # 14B-24B class (medium)
+    # 14B-20B class (medium)
     "qwen3-14b": {
         "bf16": "Qwen/Qwen3-14B-Instruct",
         "mxfp8": "Qwen/Qwen3-14B-Instruct",
         "mxfp4": "Qwen/Qwen3-14B-Instruct",
     },
-    "mistral-small-24b": {
-        "bf16": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
-        "mxfp8": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
-        "mxfp4": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
-    },
-    # 32B+ class (large)
-    "qwen3-32b": {
-        "bf16": "Qwen/Qwen3-32B-Instruct",
-        "mxfp8": "Qwen/Qwen3-32B-Instruct",
-        "mxfp4": "Qwen/Qwen3-32B-Instruct",
-    },
     "gpt-oss-20b": {
         "bf16": "openai/gpt-oss-20b",
         "mxfp8": "openai/gpt-oss-20b",
         "mxfp4": "openai/gpt-oss-20b",  # Native MXFP4 support
+    },
+    # 30B+ class (large)
+    "nemotron-nano-30b": {
+        "bf16": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16",
+        "mxfp8": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-FP8",
+        "mxfp4": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16",
+    },
+    "qwen3-32b": {
+        "bf16": "Qwen/Qwen3-32B-Instruct",
+        "mxfp8": "Qwen/Qwen3-32B-Instruct",
+        "mxfp4": "Qwen/Qwen3-32B-Instruct",
     },
     "gpt-oss-120b": {
         "bf16": "openai/gpt-oss-120b",
