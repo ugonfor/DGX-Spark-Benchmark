@@ -13,7 +13,14 @@ from benchmarks.utils import (
     calculate_tflops,
 )
 
+from benchmarks.vlm_benchmark import (
+    VLMResult,
+    MODEL_CONFIGS as VLM_MODEL_CONFIGS,
+    run_vlm_benchmark,
+)
+
 __all__ = [
+    # Utilities
     "get_gpu_info",
     "get_gpu_memory_gb",
     "get_peak_gpu_memory_gb",
@@ -21,4 +28,8 @@ __all__ = [
     "print_results_table",
     "cleanup_gpu_memory",
     "calculate_tflops",
+    # VLM
+    "VLMResult",
+    "VLM_MODEL_CONFIGS",
+    "run_vlm_benchmark",
 ]
