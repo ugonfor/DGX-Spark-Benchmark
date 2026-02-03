@@ -83,7 +83,7 @@ python benchmarks/llm_inference.py --model llama-3.1-8b --precision bf16 mxfp8
 python benchmarks/llm_inference.py --backend transformers --model mistral-7b
 ```
 
-**Supported Models**: `llama-3.1-8b`, `llama-3.1-70b`, `mistral-7b`, `qwen2.5-7b`, `qwen2.5-14b`, `qwen2.5-72b`
+**Supported Models**: `qwen3-8b`, `qwen3-14b`, `qwen3-32b`, `llama-3.1-8b`, `mistral-small-24b`, `gpt-oss-20b`, `gpt-oss-120b`
 
 **Backend Selection**:
 - `vllm` (default): Optimized for serving, higher throughput

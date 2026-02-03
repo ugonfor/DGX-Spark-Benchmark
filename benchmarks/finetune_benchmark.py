@@ -45,20 +45,31 @@ class FinetuneResult:
 
 # Model configurations
 MODEL_CONFIGS = {
+    # 8B class
+    "qwen3-8b": {
+        "model_id": "Qwen/Qwen3-8B",
+        "supports_qlora": True,
+    },
     "llama-3.1-8b": {
         "model_id": "meta-llama/Llama-3.1-8B",
         "supports_qlora": True,
     },
-    "mistral-7b": {
-        "model_id": "mistralai/Mistral-7B-v0.3",
+    # 14B-24B class
+    "qwen3-14b": {
+        "model_id": "Qwen/Qwen3-14B",
         "supports_qlora": True,
     },
-    "qwen2.5-7b": {
-        "model_id": "Qwen/Qwen2.5-7B-Instruct",
+    "mistral-small-24b": {
+        "model_id": "mistralai/Mistral-Small-24B-Base-2501",
         "supports_qlora": True,
     },
-    "llama-3.1-70b": {
-        "model_id": "meta-llama/Llama-3.1-70B",
+    # 20B+ class
+    "gpt-oss-20b": {
+        "model_id": "openai/gpt-oss-20b",
+        "supports_qlora": True,
+    },
+    "qwen3-32b": {
+        "model_id": "Qwen/Qwen3-32B",
         "supports_qlora": True,
     },
 }

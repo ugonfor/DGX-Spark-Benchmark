@@ -50,37 +50,43 @@ PREFILL_ESTIMATE_FACTOR = 0.2
 
 # Model configurations with HuggingFace IDs
 MODEL_CONFIGS = {
-    # 7B-14B class
-    "qwen2.5-7b": {
-        "bf16": "Qwen/Qwen2.5-7B-Instruct",
-        "mxfp8": "Qwen/Qwen2.5-7B-Instruct",
-        "mxfp4": "Qwen/Qwen2.5-7B-Instruct",
+    # 8B class (small, fast)
+    "qwen3-8b": {
+        "bf16": "Qwen/Qwen3-8B-Instruct",
+        "mxfp8": "Qwen/Qwen3-8B-Instruct",
+        "mxfp4": "Qwen/Qwen3-8B-Instruct",
     },
     "llama-3.1-8b": {
         "bf16": "meta-llama/Llama-3.1-8B-Instruct",
-        "mxfp8": "meta-llama/Llama-3.1-8B-Instruct",  # Quantize at runtime
-        "mxfp4": "meta-llama/Llama-3.1-8B-Instruct",  # Quantize at runtime
+        "mxfp8": "meta-llama/Llama-3.1-8B-Instruct",
+        "mxfp4": "meta-llama/Llama-3.1-8B-Instruct",
     },
-    "mistral-7b": {
-        "bf16": "mistralai/Mistral-7B-Instruct-v0.3",
-        "mxfp8": "mistralai/Mistral-7B-Instruct-v0.3",
-        "mxfp4": "mistralai/Mistral-7B-Instruct-v0.3",
+    # 14B-24B class (medium)
+    "qwen3-14b": {
+        "bf16": "Qwen/Qwen3-14B-Instruct",
+        "mxfp8": "Qwen/Qwen3-14B-Instruct",
+        "mxfp4": "Qwen/Qwen3-14B-Instruct",
     },
-    "qwen2.5-14b": {
-        "bf16": "Qwen/Qwen2.5-14B-Instruct",
-        "mxfp8": "Qwen/Qwen2.5-14B-Instruct",
-        "mxfp4": "Qwen/Qwen2.5-14B-Instruct",
+    "mistral-small-24b": {
+        "bf16": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+        "mxfp8": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+        "mxfp4": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
     },
-    # 30B-70B class
-    "llama-3.1-70b": {
-        "bf16": "meta-llama/Llama-3.1-70B-Instruct",
-        "mxfp8": "meta-llama/Llama-3.1-70B-Instruct",
-        "mxfp4": "nvidia/Llama-3.1-70B-Instruct-FP4",  # Pre-quantized NVFP4
+    # 32B+ class (large)
+    "qwen3-32b": {
+        "bf16": "Qwen/Qwen3-32B-Instruct",
+        "mxfp8": "Qwen/Qwen3-32B-Instruct",
+        "mxfp4": "Qwen/Qwen3-32B-Instruct",
     },
-    "qwen2.5-72b": {
-        "bf16": "Qwen/Qwen2.5-72B-Instruct",
-        "mxfp8": "Qwen/Qwen2.5-72B-Instruct",
-        "mxfp4": "Qwen/Qwen2.5-72B-Instruct",
+    "gpt-oss-20b": {
+        "bf16": "openai/gpt-oss-20b",
+        "mxfp8": "openai/gpt-oss-20b",
+        "mxfp4": "openai/gpt-oss-20b",  # Native MXFP4 support
+    },
+    "gpt-oss-120b": {
+        "bf16": "openai/gpt-oss-120b",
+        "mxfp8": "openai/gpt-oss-120b",
+        "mxfp4": "openai/gpt-oss-120b",  # Native MXFP4 support
     },
 }
 
