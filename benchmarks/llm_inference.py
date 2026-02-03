@@ -11,12 +11,22 @@ Uses vLLM for inference with pre-quantized models when available.
 """
 
 import argparse
-import json
-import os
 import time
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
+
+import torch
+
+from benchmarks.utils import (
+    get_gpu_memory_gb,
+    save_results,
+    print_results_table,
+    cleanup_gpu_memory,
+    PRECISION_BF16,
+    PRECISION_MXFP8,
+    PRECISION_MXFP4,
+)
 
 
 @dataclass
@@ -34,15 +44,18 @@ class InferenceResult:
     timestamp: str
 
 
-def _import_torch():
-    """Lazy import torch to allow --help without dependencies."""
-    import torch
-    return torch
-
+# Estimation constants for prefill/decode time split
+PREFILL_TIME_FACTOR = 0.3
+PREFILL_ESTIMATE_FACTOR = 0.2
 
 # Model configurations with HuggingFace IDs
 MODEL_CONFIGS = {
     # 7B-14B class
+    "qwen2.5-7b": {
+        "bf16": "Qwen/Qwen2.5-7B-Instruct",
+        "mxfp8": "Qwen/Qwen2.5-7B-Instruct",
+        "mxfp4": "Qwen/Qwen2.5-7B-Instruct",
+    },
     "llama-3.1-8b": {
         "bf16": "meta-llama/Llama-3.1-8B-Instruct",
         "mxfp8": "meta-llama/Llama-3.1-8B-Instruct",  # Quantize at runtime
@@ -72,34 +85,6 @@ MODEL_CONFIGS = {
 }
 
 
-def get_gpu_memory_gb() -> float:
-    """Get current GPU memory usage in GB."""
-    try:
-        import pynvml
-        pynvml.nvmlInit()
-        handle = pynvml.nvmlDeviceGetHandleByIndex(0)
-        info = pynvml.nvmlDeviceGetMemoryInfo(handle)
-        return info.used / (1024 ** 3)
-    except Exception:
-        torch = _import_torch()
-        if torch.cuda.is_available():
-            return torch.cuda.memory_allocated() / (1024 ** 3)
-        return 0.0
-
-
-def get_vllm_quantization_config(precision: str):
-    """Get vLLM quantization configuration for the specified precision."""
-    if precision == "bf16":
-        return None
-    elif precision == "mxfp8":
-        # MXFP8 quantization config for vLLM
-        return "fp8"
-    elif precision == "mxfp4":
-        # NVFP4 quantization config for vLLM (Blackwell native)
-        return "fp4"
-    return None
-
-
 def run_vllm_benchmark(
     model_name: str,
     precision: str,
@@ -124,8 +109,6 @@ def run_vllm_benchmark(
     Returns:
         InferenceResult with benchmark metrics
     """
-    torch = _import_torch()
-
     try:
         from vllm import LLM, SamplingParams
     except ImportError:
@@ -224,7 +207,7 @@ def run_vllm_benchmark(
         # Estimate prefill vs decode time (simplified)
         # In practice, vLLM may report these separately
         estimated_prefill_ratio = input_tokens / (input_tokens + output_tokens)
-        prefill_time = total_time * estimated_prefill_ratio * 0.3  # Prefill is typically faster per token
+        prefill_time = total_time * estimated_prefill_ratio * PREFILL_TIME_FACTOR
         decode_time = total_time - prefill_time
 
         prefill_times.append(prefill_time)
@@ -268,7 +251,7 @@ def run_vllm_benchmark(
 
     # Cleanup
     del llm
-    torch.cuda.empty_cache()
+    cleanup_gpu_memory()
 
     return result
 
@@ -286,7 +269,6 @@ def run_transformers_benchmark(
     Fallback benchmark using transformers + TorchAO for quantization.
     Use this when vLLM is not available or for custom quantization.
     """
-    torch = _import_torch()
     from transformers import AutoTokenizer, AutoModelForCausalLM
 
     if model_name not in MODEL_CONFIGS:
@@ -328,27 +310,27 @@ def run_transformers_benchmark(
         # Apply TorchAO quantization
         try:
             from torchao.quantization import quantize_
-            from torchao.prototype.mx_formats.config import MXLinearConfig
+            from torchao.prototype.mx_formats.config import MXLinearConfig, MXLinearRecipeName
 
             if precision == "mxfp8":
-                config = MXLinearConfig(
-                    element_dtype=torch.float8_e4m3fn,
-                    block_size=32,
-                )
+                # Use MXFP8 recipe - try CUBLAS first, fallback to emulated
+                try:
+                    config = MXLinearConfig.from_recipe_name(MXLinearRecipeName.MXFP8_CUBLAS)
+                except Exception:
+                    config = MXLinearConfig.from_recipe_name(MXLinearRecipeName.MXFP8_EMULATED)
             elif precision == "mxfp4":
-                # Note: float4_e2m1fn_x2 packs two FP4 values
-                config = MXLinearConfig(
-                    element_dtype=torch.float8_e4m3fn,  # Fallback if FP4 not available
-                    block_size=32,
-                )
+                # Use MXFP4 emulated mode (CUTLASS kernel not available on all GPUs)
+                config = MXLinearConfig.from_recipe_name(MXLinearRecipeName.MXFP4_EMULATED)
 
-            print(f"Applying TorchAO {precision.upper()} quantization...")
+            print(f"Applying TorchAO {precision.upper()} quantization with config: {config.short_str()}")
             quantize_(model, config)
         except ImportError as e:
             print(f"TorchAO not available for {precision} quantization: {e}")
             print("Falling back to BF16")
         except Exception as e:
             print(f"Quantization failed: {e}")
+            import traceback
+            traceback.print_exc()
             print("Falling back to BF16")
 
     model.eval()
@@ -416,7 +398,7 @@ def run_transformers_benchmark(
 
     # Simplified metrics (transformers doesn't separate prefill/decode easily)
     decode_tps = avg_output_tokens / avg_time
-    prefill_tps = input_tokens / (avg_time * 0.2)  # Rough estimate
+    prefill_tps = input_tokens / (avg_time * PREFILL_ESTIMATE_FACTOR)
     ttft_ms = (avg_time / avg_output_tokens) * 1000
 
     vram_gb = get_gpu_memory_gb()
@@ -442,59 +424,23 @@ def run_transformers_benchmark(
 
     # Cleanup
     del model
-    torch.cuda.empty_cache()
+    cleanup_gpu_memory()
 
     return result
 
 
-def print_results_table(results: list[InferenceResult]):
-    """Print results in a formatted table."""
-    from tabulate import tabulate
-
-    # Group by model
-    models = {}
-    for r in results:
-        if r.model not in models:
-            models[r.model] = []
-        models[r.model].append(r)
-
-    print("\n" + "=" * 80)
-    print("LLM INFERENCE BENCHMARK RESULTS")
-    print("=" * 80)
-
-    for model_name, model_results in models.items():
-        print(f"\nModel: {model_name}")
-
-        headers = ["Precision", "Prefill (tok/s)", "Decode (tok/s)", "TTFT (ms)", "VRAM (GB)"]
-        rows = []
-        for r in model_results:
-            rows.append([
-                r.precision.upper(),
-                f"{r.prefill_tokens_per_sec:,.0f}",
-                f"{r.decode_tokens_per_sec:,.0f}",
-                f"{r.time_to_first_token_ms:.1f}",
-                f"{r.vram_gb:.1f}",
-            ])
-
-        print(tabulate(rows, headers=headers, tablefmt="grid"))
+def _format_llm_result_row(r: InferenceResult) -> list:
+    """Format a single result for table display."""
+    return [
+        r.precision.upper(),
+        f"{r.prefill_tokens_per_sec:,.0f}",
+        f"{r.decode_tokens_per_sec:,.0f}",
+        f"{r.time_to_first_token_ms:.1f}",
+        f"{r.vram_gb:.1f}",
+    ]
 
 
-def save_results(results: list[InferenceResult], output_path: str):
-    """Save results to JSON file."""
-    output_dir = os.path.dirname(output_path)
-    if output_dir:
-        os.makedirs(output_dir, exist_ok=True)
-
-    data = {
-        "benchmark": "llm_inference",
-        "timestamp": datetime.now().isoformat(),
-        "results": [asdict(r) for r in results],
-    }
-
-    with open(output_path, "w") as f:
-        json.dump(data, f, indent=2)
-
-    print(f"\nResults saved to: {output_path}")
+LLM_TABLE_HEADERS = ["Precision", "Prefill (tok/s)", "Decode (tok/s)", "TTFT (ms)", "VRAM (GB)"]
 
 
 def main():
@@ -587,8 +533,14 @@ def main():
                 results.append(result)
 
     if results:
-        print_results_table(results)
-        save_results(results, args.output)
+        print_results_table(
+            results,
+            headers=LLM_TABLE_HEADERS,
+            row_formatter=_format_llm_result_row,
+            title="LLM INFERENCE BENCHMARK RESULTS",
+            group_by="model"
+        )
+        save_results(results, "llm_inference", args.output)
     else:
         print("No benchmark results collected.")
 

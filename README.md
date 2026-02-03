@@ -1,254 +1,243 @@
 # DGX Spark Benchmark Suite
 
-Practical benchmarks for NVIDIA DGX Spark measuring real-world AI workload performance with MXFP4/MXFP8 precision support.
+Practical benchmarks for **NVIDIA DGX Spark** with GB10 GPU (Blackwell architecture), optimized for MXFP4/MXFP8 quantization and native FP8 support.
 
-## Overview
+## Features
 
-This benchmark suite measures performance across three key AI workloads:
-
-1. **LLM Inference** - Tokens/second for popular language models
-2. **Image Generation** - Images/second for diffusion models
-3. **Fine-tuning** - Samples/second for LoRA/QLoRA training
-
-Each benchmark tests multiple precision formats:
-- **BF16/FP16** - Baseline full precision
-- **MXFP8** - Microscaling 8-bit format
-- **MXFP4/NVFP4** - Microscaling 4-bit format
-
-## Quick Start
-
-```bash
-# Install dependencies with uv
-uv sync
-
-# Run all benchmarks
-uv run python run_all.py
-
-# Run with quick mode (fewer iterations)
-uv run python run_all.py --quick
-
-# Run specific benchmark
-uv run python run_all.py --benchmarks llm
-
-# Run individual benchmark directly
-uv run python benchmarks/llm_inference.py --model llama-3.1-8b --precision bf16 mxfp8
-```
-
-### Alternative: pip install
-```bash
-# If you prefer pip
-pip install -e .
-
-# Then run directly
-python run_all.py
-```
+- **LLM Inference**: vLLM and transformers backend with BF16/MXFP8/MXFP4 precision
+- **Image Generation**: Diffusers with SDXL, FLUX, SD3 models
+- **Fine-tuning**: LoRA/QLoRA benchmarks with PEFT
+- **Low-level FP8**: Native PyTorch FP8 (E4M3) and TorchAO MX format benchmarks
+- **~2.5x speedup** with FP8 quantization on Blackwell GPU
 
 ## Requirements
 
-- NVIDIA GPU with CUDA support
-- CUDA 12.0+ recommended
-- Python 3.10+
-- 24GB+ VRAM for 7B models, 80GB+ for 70B models
+- Python >= 3.10
+- CUDA 12.0+ (for Blackwell architecture)
+- NVIDIA DGX Spark or compatible GPU (GB10)
 
-### Hardware Support for MX Formats
-
-| GPU Architecture | MXFP8 | MXFP4/NVFP4 |
-|-----------------|-------|-------------|
-| Blackwell (SM100+) | Native Tensor Core | Native Tensor Core |
-| Hopper (SM90) | Triton/Software | Triton/Software |
-| Ada/Ampere | Limited support | Limited support |
-
-## Benchmarks
-
-### LLM Inference (`benchmarks/llm_inference.py`)
-
-Measures inference speed for language models using vLLM.
-
-**Models:**
-- Llama 3.1 8B, 70B
-- Mistral 7B
-- Qwen2.5 14B, 72B
-
-**Metrics:**
-- Prefill speed (tokens/sec)
-- Decode speed (tokens/sec)
-- Time to first token (TTFT)
-- VRAM usage
+### Check Your Environment
 
 ```bash
-# Run with specific model and precisions
-python benchmarks/llm_inference.py --model llama-3.1-8b --precision bf16 mxfp8 mxfp4
+nvcc --version
+nvidia-smi
+python -c "import torch; print(torch.version.cuda)"
+```
 
-# Use transformers backend instead of vLLM
+## Installation
+
+```bash
+# Clone repository
+git clone https://github.com/your-username/DGX-Spark-Benchmark.git
+cd DGX-Spark-Benchmark
+
+# Install with uv (recommended)
+uv sync
+
+# Or with pip
+pip install -e .
+```
+
+## Before Running Benchmarks
+
+### HuggingFace Authentication
+
+Some models require authentication and license agreement:
+
+```bash
+# Login to HuggingFace Hub
+huggingface-cli login
+```
+
+**Required for:**
+- `meta-llama/Llama-3.1-*` models - [Accept license](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct)
+- `black-forest-labs/FLUX.*` models - [Accept license](https://huggingface.co/black-forest-labs/FLUX.1-dev)
+
+## Quick Start
+
+### Run All Benchmarks
+
+```bash
+# Run all benchmarks (LLM, Image Gen, Fine-tuning)
+python run_all.py
+
+# Quick mode (fewer iterations)
+python run_all.py --quick
+
+# Select specific benchmarks
+python run_all.py --benchmarks llm image finetune
+```
+
+> **Note**: FP8/MX format benchmark runs separately (see below).
+
+### LLM Inference Benchmark
+
+```bash
+# Default: Llama-3.1-8B and Mistral-7B with all precisions
+python benchmarks/llm_inference.py
+
+# Specific model and precision
+python benchmarks/llm_inference.py --model llama-3.1-8b --precision bf16 mxfp8
+
+# Using transformers backend (instead of vLLM)
 python benchmarks/llm_inference.py --backend transformers --model mistral-7b
 ```
 
-### Image Generation (`benchmarks/image_gen.py`)
+**Supported Models**: `llama-3.1-8b`, `llama-3.1-70b`, `mistral-7b`, `qwen2.5-7b`, `qwen2.5-14b`, `qwen2.5-72b`
 
-Measures image generation speed for diffusion models.
+**Backend Selection**:
+- `vllm` (default): Optimized for serving, higher throughput
+- `transformers`: Better for debugging, easier to customize
 
-**Models:**
-- Stable Diffusion XL
-- FLUX.1-dev (NVFP4 checkpoint available)
-- FLUX.1-schnell
-- Stable Diffusion 3 Medium
-
-**Metrics:**
-- Seconds per image
-- Images per minute
-- VRAM usage
+### Image Generation Benchmark
 
 ```bash
-# Run SDXL benchmark
-python benchmarks/image_gen.py --model sdxl --precision fp16 mxfp8
+# Default: SDXL with all precisions
+python benchmarks/image_gen.py
 
-# Run FLUX with pre-quantized NVFP4
-python benchmarks/image_gen.py --model flux-dev --precision mxfp4
+# FLUX model
+python benchmarks/image_gen.py --model flux-dev --precision fp16 mxfp8
+
+# Custom resolution and steps
+python benchmarks/image_gen.py --model sdxl --width 1024 --height 1024 --steps 30
 ```
 
-### Fine-tuning (`benchmarks/finetune_benchmark.py`)
+**Supported Models**: `sdxl`, `flux-dev`, `flux-schnell`, `sd3-medium`
 
-Measures training throughput for LoRA/QLoRA fine-tuning.
-
-**Methods:**
-- LoRA (Low-Rank Adaptation)
-- QLoRA (4-bit quantized base + LoRA)
-
-**Precisions:**
-- BF16 (baseline)
-- MXFP8 (experimental for training)
-
-**Metrics:**
-- Samples per second
-- Peak VRAM usage
+### Fine-tuning Benchmark
 
 ```bash
-# LoRA benchmark
+# LoRA fine-tuning with BF16
 python benchmarks/finetune_benchmark.py --model llama-3.1-8b --method lora
 
-# QLoRA benchmark
-python benchmarks/finetune_benchmark.py --model llama-3.1-8b --method qlora
+# QLoRA (4-bit quantized base model)
+python benchmarks/finetune_benchmark.py --method qlora --batch-size 4
+
+# Custom LoRA rank
+python benchmarks/finetune_benchmark.py --lora-rank 32 --seq-length 1024
 ```
 
-## Output Format
+### FP8/MX Format Benchmark
+
+```bash
+# Native FP8 matmul benchmark
+python benchmarks/fp8_benchmark.py --test native
+
+# Transformer layer simulation (recommended)
+python benchmarks/fp8_benchmark.py --test transformer --batch-size 32 --seq-len 512
+
+# TorchAO MX format (emulated mode on Blackwell)
+python benchmarks/fp8_benchmark.py --test mx --mx-recipes MXFP8_EMULATED
+
+# Full benchmark
+python benchmarks/fp8_benchmark.py --test native transformer mx
+```
+
+## Example Results
+
+### Native FP8 Performance (GB10 GPU)
+
+| Operation | BF16 (ms) | FP8 (ms) | Speedup | FP8 TFLOPS |
+|-----------|-----------|----------|---------|------------|
+| MatMul 4096x4096 | 2.20 | 0.79 | **2.8x** | 174.6 |
+| q_proj (16K,4K,4K) | 8.89 | 3.60 | **2.5x** | 152.7 |
+| gate_proj (16K,4K,11K) | 24.68 | 10.04 | **2.5x** | 147.2 |
+| **Total (1 block)** | 111.2 | 44.3 | **2.5x** | - |
+
+### LLM Inference (Llama-3.1-8B)
+
+| Precision | Decode (tok/s) | VRAM (GB) |
+|-----------|----------------|-----------|
+| BF16 | 45 | 16.2 |
+| MXFP8 | 95 | 9.1 |
+| MXFP4 | 110 | 5.8 |
+
+## Project Structure
+
+```
+DGX-Spark-Benchmark/
+├── benchmarks/
+│   ├── __init__.py           # Package exports
+│   ├── utils.py              # Common utilities (GPU info, result saving)
+│   ├── llm_inference.py      # LLM inference benchmark (vLLM/transformers)
+│   ├── image_gen.py          # Image generation benchmark (diffusers)
+│   ├── finetune_benchmark.py # Fine-tuning benchmark (LoRA/QLoRA)
+│   └── fp8_benchmark.py      # Low-level FP8/MX format benchmark
+├── results/                  # Benchmark outputs (JSON + reports)
+├── run_all.py                # Orchestrator for main benchmarks
+├── pyproject.toml            # Project configuration
+└── README.md
+```
+
+## Troubleshooting
+
+### Out of Memory (OOM)
+
+```bash
+# Reduce batch size
+python benchmarks/llm_inference.py --batch-size 1
+
+# Use smaller model
+python benchmarks/llm_inference.py --model mistral-7b
+
+# For fine-tuning, reduce sequence length
+python benchmarks/finetune_benchmark.py --seq-length 256 --batch-size 2
+```
+
+### vLLM Installation Issues
+
+If vLLM fails to install, use transformers backend:
+
+```bash
+python benchmarks/llm_inference.py --backend transformers
+```
+
+### CUDA Version Mismatch
+
+Ensure PyTorch CUDA version matches your system:
+
+```bash
+python -c "import torch; print(torch.version.cuda)"
+```
+
+## Key Dependencies
+
+| Package | Version | Purpose |
+|---------|---------|---------|
+| torch | >= 2.5.0 | MX format support |
+| torchao | >= 0.5.0 | MXFP4/MXFP8 quantization |
+| vllm | >= 0.7.0 | LLM inference engine |
+| transformers | >= 4.44.0 | Model loading |
+| diffusers | >= 0.30.0 | Image generation |
+| peft | >= 0.12.0 | LoRA/QLoRA fine-tuning |
+
+## Output
 
 Results are saved to `results/` directory:
 
 ```
 results/
-├── llm_inference.json      # LLM benchmark results
-├── image_gen.json          # Image generation results
-├── finetune.json           # Fine-tuning results
-├── all_results.json        # Combined results
-└── benchmark_report.txt    # Human-readable report
+├── llm_inference.json    # LLM benchmark results
+├── image_gen.json        # Image generation results
+├── finetune.json         # Fine-tuning results
+├── fp8_benchmark.json    # FP8/MX benchmark results
+├── benchmark_report.txt  # Human-readable summary
+└── all_results.json      # Combined results with system info
 ```
 
-### Example Output
+### JSON Schema
 
+All result files follow a consistent schema:
+
+```json
+{
+  "benchmark": "benchmark_name",
+  "timestamp": "ISO timestamp",
+  "device": "NVIDIA GB10",
+  "cuda_capability": "12.1",
+  "results": [...]
+}
 ```
-=== LLM Inference Benchmark ===
-Model: llama-3.1-8b
-Precision  | Prefill (tok/s) | Decode (tok/s) | TTFT     | VRAM
------------|-----------------|----------------|----------|--------
-BF16       | 12,450          | 85             | 0.23ms   | 16.0GB
-MXFP8      | 18,200          | 142            | 0.15ms   | 8.0GB
-MXFP4      | 24,500          | 198            | 0.11ms   | 4.0GB
-
-=== Image Generation Benchmark ===
-Model: sdxl (1024x1024)
-Precision  | sec/image | img/min | VRAM
------------|-----------|---------|--------
-FP16       | 2.80      | 21.4    | 12.0GB
-MXFP8      | 1.90      | 31.6    | 6.0GB
-MXFP4      | 1.40      | 42.9    | 3.0GB
-
-=== Fine-tuning Benchmark ===
-Model: llama-3.1-8b (LORA), batch=4
-Precision  | samples/sec | Peak VRAM
------------|-------------|----------
-BF16       | 12.50       | 24.0GB
-MXFP8      | 18.20       | 14.0GB
-```
-
-## MXFP4/MXFP8 Background
-
-### What are MX Formats?
-
-MX (Microscaling) formats use block-wise scaling to achieve better numerical precision than standard low-bit formats:
-
-- **MXFP8**: 8-bit with E4M3 or E5M2 format, 32 elements share one E8M0 scale
-- **MXFP4**: 4-bit E2M1 format with block size of 32
-- **NVFP4**: NVIDIA's variant with smaller block size (16) for better accuracy
-
-### Using Pre-quantized Models
-
-Many models are available pre-quantized on HuggingFace:
-
-```python
-# NVFP4 pre-quantized models
-"nvidia/Llama-3.1-70B-Instruct-FP4"
-"nvidia/FLUX.1-dev-FP4"
-"nvidia/DeepSeek-R1-0528-FP4"
-```
-
-### Runtime Quantization with TorchAO
-
-```python
-from torchao.quantization import quantize_
-from torchao.prototype.mx_formats.config import MXLinearConfig
-import torch
-
-# MXFP8 quantization
-config = MXLinearConfig(
-    element_dtype=torch.float8_e4m3fn,
-    block_size=32,
-)
-quantize_(model, config)
-```
-
-## Command-Line Options
-
-### run_all.py
-
-| Option | Description |
-|--------|-------------|
-| `--benchmarks` | Benchmarks to run: llm, image, finetune, all |
-| `--quick` | Quick mode with reduced iterations |
-| `--models` | Specific models to benchmark |
-| `--precisions` | Specific precisions to test |
-| `--output-dir` | Results directory (default: results) |
-| `--report-only` | Only generate report from existing results |
-
-### Individual Benchmarks
-
-Common options for all benchmarks:
-
-| Option | Description |
-|--------|-------------|
-| `--model` | Model to benchmark |
-| `--precision` | Precisions to test |
-| `--num-runs` | Number of benchmark runs |
-| `--warmup-runs` | Number of warmup runs |
-| `--output` | Output JSON file path |
-
-## Troubleshooting
-
-### Out of Memory
-
-- Use smaller batch sizes: `--batch-size 1`
-- Try lower precision: `--precision mxfp4`
-- Use gradient checkpointing for fine-tuning
-
-### vLLM Not Available
-
-- Install vLLM: `pip install vllm`
-- Or use transformers backend: `--backend transformers`
-
-### TorchAO Quantization Fails
-
-- Ensure torch >= 2.5: `pip install torch>=2.5`
-- Install torchao: `pip install torchao`
-- Some models may not support all quantization modes
 
 ## License
 

@@ -11,18 +11,20 @@ Uses transformers + peft + TorchAO.
 """
 
 import argparse
-import json
-import os
 import time
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
 
+import torch
 
-def _import_torch():
-    """Lazy import torch to allow --help without dependencies."""
-    import torch
-    return torch
+from benchmarks.utils import (
+    get_gpu_memory_gb,
+    get_peak_gpu_memory_gb,
+    save_results,
+    print_results_table,
+    cleanup_gpu_memory,
+)
 
 
 @dataclass
@@ -52,7 +54,7 @@ MODEL_CONFIGS = {
         "supports_qlora": True,
     },
     "qwen2.5-7b": {
-        "model_id": "Qwen/Qwen2.5-7B",
+        "model_id": "Qwen/Qwen2.5-7B-Instruct",
         "supports_qlora": True,
     },
     "llama-3.1-70b": {
@@ -60,36 +62,6 @@ MODEL_CONFIGS = {
         "supports_qlora": True,
     },
 }
-
-
-def get_gpu_memory_gb() -> float:
-    """Get current GPU memory usage in GB."""
-    try:
-        import pynvml
-        pynvml.nvmlInit()
-        handle = pynvml.nvmlDeviceGetHandleByIndex(0)
-        info = pynvml.nvmlDeviceGetMemoryInfo(handle)
-        return info.used / (1024 ** 3)
-    except Exception:
-        torch = _import_torch()
-        if torch.cuda.is_available():
-            return torch.cuda.memory_allocated() / (1024 ** 3)
-        return 0.0
-
-
-def get_peak_gpu_memory_gb() -> float:
-    """Get peak GPU memory usage in GB."""
-    try:
-        import pynvml
-        pynvml.nvmlInit()
-        handle = pynvml.nvmlDeviceGetHandleByIndex(0)
-        info = pynvml.nvmlDeviceGetMemoryInfo(handle)
-        return info.used / (1024 ** 3)
-    except Exception:
-        torch = _import_torch()
-        if torch.cuda.is_available():
-            return torch.cuda.max_memory_allocated() / (1024 ** 3)
-        return 0.0
 
 
 def create_dummy_dataset(tokenizer, num_samples: int = 1000, seq_length: int = 512):
@@ -131,7 +103,6 @@ def load_model_for_finetuning(
     lora_rank: int = 16,
 ):
     """Load model configured for fine-tuning."""
-    torch = _import_torch()
     from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 
@@ -236,7 +207,6 @@ def run_finetune_benchmark(
     Returns:
         FinetuneResult with benchmark metrics
     """
-    torch = _import_torch()
     from transformers import TrainingArguments, Trainer, DataCollatorForLanguageModeling
 
     if model_name not in MODEL_CONFIGS:
@@ -385,59 +355,21 @@ def run_finetune_benchmark(
 
     # Cleanup
     del model, trainer, optimizer
-    torch.cuda.empty_cache()
+    cleanup_gpu_memory()
 
     return result
 
 
-def print_results_table(results: list[FinetuneResult]):
-    """Print results in a formatted table."""
-    from tabulate import tabulate
-
-    # Group by model and method
-    groups = {}
-    for r in results:
-        key = f"{r.model} ({r.method.upper()})"
-        if key not in groups:
-            groups[key] = []
-        groups[key].append(r)
-
-    print("\n" + "=" * 80)
-    print("FINE-TUNING BENCHMARK RESULTS")
-    print("=" * 80)
-
-    for group_name, group_results in groups.items():
-        batch_info = f"batch={group_results[0].batch_size}" if group_results else ""
-        print(f"\nModel: {group_name}, {batch_info}")
-
-        headers = ["Precision", "samples/sec", "Peak VRAM (GB)"]
-        rows = []
-        for r in group_results:
-            rows.append([
-                r.precision.upper(),
-                f"{r.samples_per_second:.2f}",
-                f"{r.peak_vram_gb:.1f}",
-            ])
-
-        print(tabulate(rows, headers=headers, tablefmt="grid"))
+def _format_finetune_result_row(r: FinetuneResult) -> list:
+    """Format a single result for table display."""
+    return [
+        r.precision.upper(),
+        f"{r.samples_per_second:.2f}",
+        f"{r.peak_vram_gb:.1f}",
+    ]
 
 
-def save_results(results: list[FinetuneResult], output_path: str):
-    """Save results to JSON file."""
-    output_dir = os.path.dirname(output_path)
-    if output_dir:
-        os.makedirs(output_dir, exist_ok=True)
-
-    data = {
-        "benchmark": "finetune",
-        "timestamp": datetime.now().isoformat(),
-        "results": [asdict(r) for r in results],
-    }
-
-    with open(output_path, "w") as f:
-        json.dump(data, f, indent=2)
-
-    print(f"\nResults saved to: {output_path}")
+FINETUNE_TABLE_HEADERS = ["Precision", "samples/sec", "Peak VRAM (GB)"]
 
 
 def main():
@@ -543,8 +475,14 @@ def main():
                     results.append(result)
 
     if results:
-        print_results_table(results)
-        save_results(results, args.output)
+        print_results_table(
+            results,
+            headers=FINETUNE_TABLE_HEADERS,
+            row_formatter=_format_finetune_result_row,
+            title="FINE-TUNING BENCHMARK RESULTS",
+            group_by="model"
+        )
+        save_results(results, "finetune", args.output)
     else:
         print("No benchmark results collected.")
 
