@@ -133,7 +133,6 @@ def apply_torchao_quantization(pipe, precision: str):
 
 def load_pipeline(model_name: str, precision: str):
     """Load the appropriate diffusion pipeline for the model and precision."""
-    torch = _import_torch()
     from diffusers import (
         StableDiffusionXLPipeline,
         FluxPipeline,
@@ -218,7 +217,6 @@ def run_image_gen_benchmark(
     Returns:
         ImageGenResult with benchmark metrics
     """
-    torch = _import_torch()
 
     if model_name not in MODEL_CONFIGS:
         print(f"Unknown model: {model_name}")
