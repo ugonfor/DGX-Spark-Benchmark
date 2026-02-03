@@ -175,6 +175,36 @@ def format_finetune_results(results: list) -> str:
     return "\n".join(output)
 
 
+def format_vlm_results(results: list) -> str:
+    """Format VLM benchmark results as a table."""
+    if not results:
+        return "No results available.\n"
+
+    # Group by model
+    models = {}
+    for r in results:
+        model = r.get("model", "unknown")
+        if model not in models:
+            models[model] = []
+        models[model].append(r)
+
+    output = []
+    for model_name, model_results in models.items():
+        output.append(f"\nModel: {model_name}")
+        output.append(f"{'Precision':<10} | {'Task':<10} | {'tok/s':<10} | {'TTFT':<10} | {'VRAM':<8}")
+        output.append("-" * 60)
+
+        for r in model_results:
+            precision = r.get("precision", "").upper()
+            task = r.get("task", "")
+            tps = f"{r.get('tokens_per_sec', 0):,.1f}"
+            ttft = f"{r.get('time_to_first_token_ms', 0):.2f}ms"
+            vram = f"{r.get('vram_gb', 0):.1f}GB"
+            output.append(f"{precision:<10} | {task:<10} | {tps:<10} | {ttft:<10} | {vram:<8}")
+
+    return "\n".join(output)
+
+
 def generate_report(results: dict, system_info: dict, output_path: str):
     """Generate a comprehensive benchmark report."""
     report = []
@@ -231,6 +261,16 @@ def generate_report(results: dict, system_info: dict, output_path: str):
         report.append("No fine-tuning results available.")
     report.append("")
 
+    # VLM Results
+    report.append("=" * 80)
+    report.append("VISION LANGUAGE MODEL BENCHMARK")
+    report.append("=" * 80)
+    if "vlm_benchmark" in results:
+        report.append(format_vlm_results(results["vlm_benchmark"].get("results", [])))
+    else:
+        report.append("No VLM results available.")
+    report.append("")
+
     report.append("=" * 80)
     report.append("END OF REPORT")
     report.append("=" * 80)
@@ -256,8 +296,8 @@ def main():
         type=str,
         nargs="+",
         default=["llm", "image", "finetune"],
-        choices=["llm", "image", "finetune", "all"],
-        help="Benchmarks to run. Default: all.",
+        choices=["llm", "image", "finetune", "vlm", "all"],
+        help="Benchmarks to run. Default: llm, image, finetune.",
     )
     parser.add_argument(
         "--quick",
@@ -302,7 +342,7 @@ def main():
 
     # Determine which benchmarks to run
     if "all" in args.benchmarks:
-        benchmarks_to_run = ["llm", "image", "finetune"]
+        benchmarks_to_run = ["llm", "image", "finetune", "vlm"]
     else:
         benchmarks_to_run = args.benchmarks
 
@@ -326,6 +366,10 @@ def main():
             "finetune": {
                 "script": benchmarks_dir / "finetune_benchmark.py",
                 "args": ["--output", str(results_dir / "finetune.json")],
+            },
+            "vlm": {
+                "script": benchmarks_dir / "vlm_benchmark.py",
+                "args": ["--output", str(results_dir / "vlm_benchmark.json")],
             },
         }
 
