@@ -50,11 +50,11 @@ PREFILL_ESTIMATE_FACTOR = 0.2
 
 # Model configurations with HuggingFace IDs
 MODEL_CONFIGS = {
-    # 8B-9B class (small, fast)
-    "qwen3-8b": {
-        "bf16": "Qwen/Qwen3-8B-Instruct",
-        "mxfp8": "Qwen/Qwen3-8B-Instruct",
-        "mxfp4": "Qwen/Qwen3-8B-Instruct",
+    # 7B-9B class (small, fast)
+    "qwen2.5-7b": {
+        "bf16": "Qwen/Qwen2.5-7B-Instruct",
+        "mxfp8": "Qwen/Qwen2.5-7B-Instruct",
+        "mxfp4": "Qwen/Qwen2.5-7B-Instruct",
     },
     "nemotron-nano-9b": {
         "bf16": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
@@ -62,31 +62,31 @@ MODEL_CONFIGS = {
         "mxfp4": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
     },
     # 14B-20B class (medium)
-    "qwen3-14b": {
-        "bf16": "Qwen/Qwen3-14B-Instruct",
-        "mxfp8": "Qwen/Qwen3-14B-Instruct",
-        "mxfp4": "Qwen/Qwen3-14B-Instruct",
+    "qwen2.5-14b": {
+        "bf16": "Qwen/Qwen2.5-14B-Instruct",
+        "mxfp8": "Qwen/Qwen2.5-14B-Instruct",
+        "mxfp4": "Qwen/Qwen2.5-14B-Instruct",
     },
     "gpt-oss-20b": {
         "bf16": "openai/gpt-oss-20b",
         "mxfp8": "openai/gpt-oss-20b",
-        "mxfp4": "openai/gpt-oss-20b",  # Native MXFP4 support
+        "mxfp4": "openai/gpt-oss-20b",
     },
     # 30B+ class (large)
     "nemotron-nano-30b": {
         "bf16": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16",
         "mxfp8": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-FP8",
-        "mxfp4": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16",
+        "mxfp4": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-NVFP4",
     },
-    "qwen3-32b": {
-        "bf16": "Qwen/Qwen3-32B-Instruct",
-        "mxfp8": "Qwen/Qwen3-32B-Instruct",
-        "mxfp4": "Qwen/Qwen3-32B-Instruct",
+    "qwen2.5-32b": {
+        "bf16": "Qwen/Qwen2.5-32B-Instruct",
+        "mxfp8": "Qwen/Qwen2.5-32B-Instruct",
+        "mxfp4": "Qwen/Qwen2.5-32B-Instruct",
     },
     "gpt-oss-120b": {
         "bf16": "openai/gpt-oss-120b",
         "mxfp8": "openai/gpt-oss-120b",
-        "mxfp4": "openai/gpt-oss-120b",  # Native MXFP4 support
+        "mxfp4": "openai/gpt-oss-120b",
     },
 }
 
@@ -518,7 +518,7 @@ def main():
         models = [args.model]
     else:
         # Default to smaller models for quick benchmarking
-        models = ["llama-3.1-8b", "mistral-7b"]
+        models = ["qwen2.5-7b"]
 
     # Run benchmarks
     results = []

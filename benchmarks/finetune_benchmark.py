@@ -45,9 +45,9 @@ class FinetuneResult:
 
 # Model configurations
 MODEL_CONFIGS = {
-    # 8B-9B class
-    "qwen3-8b": {
-        "model_id": "Qwen/Qwen3-8B",
+    # 7B-9B class
+    "qwen2.5-7b": {
+        "model_id": "Qwen/Qwen2.5-7B",
         "supports_qlora": True,
     },
     "nemotron-nano-9b": {
@@ -55,8 +55,8 @@ MODEL_CONFIGS = {
         "supports_qlora": True,
     },
     # 14B-20B class
-    "qwen3-14b": {
-        "model_id": "Qwen/Qwen3-14B",
+    "qwen2.5-14b": {
+        "model_id": "Qwen/Qwen2.5-14B",
         "supports_qlora": True,
     },
     "gpt-oss-20b": {
@@ -65,11 +65,15 @@ MODEL_CONFIGS = {
     },
     # 30B+ class
     "nemotron-nano-30b": {
-        "model_id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-Base-BF16",
+        "model_id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16",
         "supports_qlora": True,
     },
-    "qwen3-32b": {
-        "model_id": "Qwen/Qwen3-32B",
+    "qwen2.5-32b": {
+        "model_id": "Qwen/Qwen2.5-32B",
+        "supports_qlora": True,
+    },
+    "gpt-oss-120b": {
+        "model_id": "openai/gpt-oss-120b",
         "supports_qlora": True,
     },
 }
@@ -149,10 +153,11 @@ def load_model_for_finetuning(
         model = prepare_model_for_kbit_training(model)
     else:
         # LoRA: Full precision base model
+        # Use device_map={"": 0} to load entirely on GPU 0 for training
         model = AutoModelForCausalLM.from_pretrained(
             model_id,
             torch_dtype=torch.bfloat16,
-            device_map="auto",
+            device_map={"": 0},
             trust_remote_code=True,
         )
 
@@ -293,14 +298,13 @@ def run_finetune_benchmark(
     data_iter = iter(train_dataloader)
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4)
-    scaler = torch.cuda.amp.GradScaler()
 
     # Warmup
     for step in range(warmup_steps):
         batch = next(data_iter)
         batch = {k: v.to(model.device) for k, v in batch.items()}
 
-        with torch.cuda.amp.autocast(dtype=torch.bfloat16):
+        with torch.amp.autocast("cuda", dtype=torch.bfloat16):
             outputs = model(**batch)
             loss = outputs.loss / gradient_accumulation_steps
 
@@ -322,7 +326,7 @@ def run_finetune_benchmark(
         batch = next(data_iter)
         batch = {k: v.to(model.device) for k, v in batch.items()}
 
-        with torch.cuda.amp.autocast(dtype=torch.bfloat16):
+        with torch.amp.autocast("cuda", dtype=torch.bfloat16):
             outputs = model(**batch)
             loss = outputs.loss / gradient_accumulation_steps
 
@@ -458,7 +462,7 @@ def main():
     if args.model:
         models = [args.model]
     else:
-        models = ["llama-3.1-8b"]
+        models = ["qwen2.5-7b"]
 
     # Run benchmarks
     results = []
