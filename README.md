@@ -207,17 +207,17 @@ python benchmarks/fp8_benchmark.py --test mx
 python benchmarks/fp8_benchmark.py --test native transformer mx
 ```
 
-### Visualization
+### Visualization & Reports
 
 ```bash
 # Generate charts from results
-python -m tools.visualize
-
-# Save charts to directory
 python -m tools.visualize --output charts/
 
-# Generate specific chart type
-python -m tools.visualize --type llm --output charts/
+# Generate HTML report
+python -m tools.report --output results/report.html
+
+# Auto-tune batch size for a model
+python -m benchmarks.auto_batch --benchmark llm --model qwen2.5-7b
 ```
 
 ## Understanding Results
@@ -270,12 +270,20 @@ DGX-Spark-Benchmark/
 ├── benchmarks/
 │   ├── __init__.py           # Package exports
 │   ├── utils.py              # Common utilities
+│   ├── logging_config.py     # Logging and error handling
+│   ├── auto_batch.py         # Auto batch size tuning
 │   ├── llm_inference.py      # LLM inference (vLLM/transformers)
 │   ├── vlm_benchmark.py      # Vision Language Models
 │   ├── audio_benchmark.py    # Audio (STT/TTS/AudioGen)
+│   ├── embedding_benchmark.py # Embedding models (BGE, E5, GTE)
 │   ├── image_gen.py          # Image generation
 │   ├── finetune_benchmark.py # Fine-tuning (LoRA/QLoRA)
 │   └── fp8_benchmark.py      # FP8/MX format tests
+├── tools/
+│   ├── visualize.py          # Chart generation
+│   └── report.py             # HTML report generator
+├── tests/                    # Unit tests
+├── .github/workflows/        # CI/CD pipelines
 ├── results/                  # Benchmark outputs
 ├── run_all.py               # Main orchestrator
 ├── pyproject.toml           # Dependencies
