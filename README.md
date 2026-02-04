@@ -8,8 +8,10 @@ Practical benchmarks for **NVIDIA DGX Spark** with GB10 GPU (Blackwell architect
 - **Vision Language Models (VLM)**: Image captioning, VQA, OCR with Qwen3-VL and Nemotron VL
 - **Image Generation**: Diffusers with SDXL, FLUX, SD3 models
 - **Audio Processing**: STT (Whisper, Parakeet), TTS (Bark, Parler-TTS), Audio Gen (MusicGen)
+- **Embedding Models**: BGE, E5, GTE for RAG and semantic search
 - **Fine-tuning**: LoRA/QLoRA benchmarks with PEFT
 - **Low-level FP8**: Native PyTorch FP8 (E4M3) and TorchAO MX format benchmarks
+- **Visualization Tools**: Auto-generated charts and performance graphs
 - **~2.5x speedup** with FP8 quantization on Blackwell GPU
 
 ## Requirements
@@ -158,6 +160,24 @@ python benchmarks/image_gen.py --model sdxl --width 1024 --height 1024 --steps 3
 
 **Supported Models**: `sdxl`, `flux-dev`, `flux-schnell`, `sd3-medium`
 
+### Embedding Benchmark
+
+```bash
+# Run with default settings
+python benchmarks/embedding_benchmark.py
+
+# Specific models
+python benchmarks/embedding_benchmark.py --model bge-small bge-large e5-base
+
+# Test different batch sizes
+python benchmarks/embedding_benchmark.py --batch-size 1 8 32 64
+
+# Quick mode
+python benchmarks/embedding_benchmark.py --quick
+```
+
+**Supported Models**: `bge-small`, `bge-base`, `bge-large`, `bge-m3`, `e5-small`, `e5-base`, `e5-large`, `gte-small`, `gte-base`, `gte-large`, `nomic-embed`
+
 ### Fine-tuning Benchmark
 
 ```bash
@@ -185,6 +205,19 @@ python benchmarks/fp8_benchmark.py --test mx
 
 # All tests
 python benchmarks/fp8_benchmark.py --test native transformer mx
+```
+
+### Visualization
+
+```bash
+# Generate charts from results
+python -m tools.visualize
+
+# Save charts to directory
+python -m tools.visualize --output charts/
+
+# Generate specific chart type
+python -m tools.visualize --type llm --output charts/
 ```
 
 ## Understanding Results

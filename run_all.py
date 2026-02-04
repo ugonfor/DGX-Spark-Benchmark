@@ -204,6 +204,36 @@ def format_vlm_results(results: list) -> str:
     return "\n".join(output)
 
 
+def format_embedding_results(results: list) -> str:
+    """Format embedding benchmark results as a table."""
+    if not results:
+        return "No results available.\n"
+
+    # Group by model
+    models = {}
+    for r in results:
+        model = r.get("model", "unknown")
+        if model not in models:
+            models[model] = []
+        models[model].append(r)
+
+    output = []
+    for model_name, model_results in models.items():
+        output.append(f"\nModel: {model_name}")
+        output.append(f"{'Batch':<8} | {'Dim':<8} | {'Throughput':<12} | {'Latency(ms)':<12} | {'VRAM':<8}")
+        output.append("-" * 60)
+
+        for r in sorted(model_results, key=lambda x: x.get("batch_size", 0)):
+            batch = str(r.get("batch_size", 0))
+            dim = str(r.get("embedding_dim", 0))
+            throughput = f"{r.get('throughput', 0):.1f}"
+            latency = f"{r.get('latency_ms', 0):.2f}"
+            vram = f"{r.get('vram_gb', 0):.1f}GB"
+            output.append(f"{batch:<8} | {dim:<8} | {throughput:<12} | {latency:<12} | {vram:<8}")
+
+    return "\n".join(output)
+
+
 def format_audio_results(results: list) -> str:
     """Format audio benchmark results as a table."""
     if not results:
@@ -334,6 +364,16 @@ def generate_report(results: dict, system_info: dict, output_path: str):
         report.append("No audio benchmark results available.")
     report.append("")
 
+    # Embedding Results
+    report.append("=" * 80)
+    report.append("EMBEDDING BENCHMARK")
+    report.append("=" * 80)
+    if "embedding_benchmark" in results:
+        report.append(format_embedding_results(results["embedding_benchmark"].get("results", [])))
+    else:
+        report.append("No embedding benchmark results available.")
+    report.append("")
+
     report.append("=" * 80)
     report.append("END OF REPORT")
     report.append("=" * 80)
@@ -359,7 +399,7 @@ def main():
         type=str,
         nargs="+",
         default=["llm", "image", "finetune"],
-        choices=["llm", "image", "finetune", "vlm", "audio", "all"],
+        choices=["llm", "image", "finetune", "vlm", "audio", "embedding", "all"],
         help="Benchmarks to run. Default: llm, image, finetune.",
     )
     parser.add_argument(
@@ -405,7 +445,7 @@ def main():
 
     # Determine which benchmarks to run
     if "all" in args.benchmarks:
-        benchmarks_to_run = ["llm", "image", "finetune", "vlm", "audio"]
+        benchmarks_to_run = ["llm", "image", "finetune", "vlm", "audio", "embedding"]
     else:
         benchmarks_to_run = args.benchmarks
 
@@ -437,6 +477,10 @@ def main():
             "audio": {
                 "script": benchmarks_dir / "audio_benchmark.py",
                 "args": ["--output", str(results_dir / "audio_benchmark.json")],
+            },
+            "embedding": {
+                "script": benchmarks_dir / "embedding_benchmark.py",
+                "args": ["--output", str(results_dir / "embedding_benchmark.json")],
             },
         }
 

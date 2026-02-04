@@ -11,7 +11,6 @@ Supports FP16 and BF16 precisions.
 """
 
 import argparse
-import io
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -319,8 +318,9 @@ def benchmark_stt(
         with torch.no_grad():
             if "parakeet" in model_name:
                 # Write audio to temporary file for NeMo
-                import soundfile as sf
                 import tempfile
+
+                import soundfile as sf
 
                 with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
                     sf.write(f.name, audio, sample_rate)
@@ -339,8 +339,9 @@ def benchmark_stt(
 
         with torch.no_grad():
             if "parakeet" in model_name:
-                import soundfile as sf
                 import tempfile
+
+                import soundfile as sf
 
                 with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
                     sf.write(f.name, audio, sample_rate)
@@ -370,7 +371,7 @@ def benchmark_stt(
         timestamp=datetime.now().isoformat(),
     )
 
-    print(f"\nResults:")
+    print("\nResults:")
     print(f"  Average Processing Time: {avg_time:.3f}s")
     print(f"  RTFx: {rtfx:.2f}x (real-time factor)")
     print(f"  VRAM: {vram_gb:.2f} GB")
@@ -509,7 +510,7 @@ def benchmark_tts(
         timestamp=datetime.now().isoformat(),
     )
 
-    print(f"\nResults:")
+    print("\nResults:")
     print(f"  Average Processing Time: {avg_time:.3f}s")
     print(f"  Average Audio Duration: {avg_audio_dur:.2f}s")
     print(f"  RTFx: {rtfx:.2f}x (real-time factor)")
@@ -632,7 +633,7 @@ def benchmark_audiogen(
         timestamp=datetime.now().isoformat(),
     )
 
-    print(f"\nResults:")
+    print("\nResults:")
     print(f"  Average Processing Time: {avg_time:.3f}s")
     print(f"  Average Audio Duration: {avg_audio_dur:.2f}s")
     print(f"  RTFx: {rtfx:.2f}x (real-time factor)")
