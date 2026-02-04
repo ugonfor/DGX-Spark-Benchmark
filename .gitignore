@@ -47,3 +47,5 @@ results/
 # Claude Code local files
 CLAUDE.local.md
 .claude/settings.local.json
+vllm-install/
+*.backup

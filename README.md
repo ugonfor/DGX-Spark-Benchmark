@@ -11,7 +11,6 @@ Practical benchmarks for **NVIDIA DGX Spark** with GB10 GPU (Blackwell architect
 - **Embedding Models**: BGE, E5, GTE for RAG and semantic search
 - **Fine-tuning**: LoRA/QLoRA benchmarks with PEFT
 - **Low-level FP8**: Native PyTorch FP8 (E4M3) and TorchAO MX format benchmarks
-- **Visualization Tools**: Auto-generated charts and performance graphs
 - **~2.5x speedup** with FP8 quantization on Blackwell GPU
 
 ## Requirements
@@ -207,19 +206,6 @@ python benchmarks/fp8_benchmark.py --test mx
 python benchmarks/fp8_benchmark.py --test native transformer mx
 ```
 
-### Visualization & Reports
-
-```bash
-# Generate charts from results
-python -m tools.visualize --output charts/
-
-# Generate HTML report
-python -m tools.report --output results/report.html
-
-# Auto-tune batch size for a model
-python -m benchmarks.auto_batch --benchmark llm --model qwen2.5-7b
-```
-
 ## Understanding Results
 
 ### Key Metrics Explained
@@ -270,8 +256,6 @@ DGX-Spark-Benchmark/
 ├── benchmarks/
 │   ├── __init__.py           # Package exports
 │   ├── utils.py              # Common utilities
-│   ├── logging_config.py     # Logging and error handling
-│   ├── auto_batch.py         # Auto batch size tuning
 │   ├── llm_inference.py      # LLM inference (vLLM/transformers)
 │   ├── vlm_benchmark.py      # Vision Language Models
 │   ├── audio_benchmark.py    # Audio (STT/TTS/AudioGen)
@@ -279,12 +263,9 @@ DGX-Spark-Benchmark/
 │   ├── image_gen.py          # Image generation
 │   ├── finetune_benchmark.py # Fine-tuning (LoRA/QLoRA)
 │   └── fp8_benchmark.py      # FP8/MX format tests
-├── tools/
-│   ├── visualize.py          # Chart generation
-│   └── report.py             # HTML report generator
 ├── tests/                    # Unit tests
 ├── .github/workflows/        # CI/CD pipelines
-├── results/                  # Benchmark outputs
+├── results/                  # Benchmark outputs (JSON + report)
 ├── run_all.py               # Main orchestrator
 ├── pyproject.toml           # Dependencies
 └── README.md
