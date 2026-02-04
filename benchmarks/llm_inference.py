@@ -19,13 +19,10 @@ from typing import Optional
 import torch
 
 from benchmarks.utils import (
-    get_gpu_memory_gb,
-    save_results,
-    print_results_table,
     cleanup_gpu_memory,
-    PRECISION_BF16,
-    PRECISION_MXFP8,
-    PRECISION_MXFP4,
+    get_gpu_memory_gb,
+    print_results_table,
+    save_results,
 )
 
 
@@ -249,7 +246,7 @@ def run_vllm_benchmark(
         timestamp=datetime.now().isoformat(),
     )
 
-    print(f"\nResults:")
+    print("\nResults:")
     print(f"  Prefill: {result.prefill_tokens_per_sec:,.0f} tokens/sec")
     print(f"  Decode:  {result.decode_tokens_per_sec:,.0f} tokens/sec")
     print(f"  TTFT:    {result.time_to_first_token_ms:.2f} ms")
@@ -275,7 +272,7 @@ def run_transformers_benchmark(
     Fallback benchmark using transformers + TorchAO for quantization.
     Use this when vLLM is not available or for custom quantization.
     """
-    from transformers import AutoTokenizer, AutoModelForCausalLM
+    from transformers import AutoModelForCausalLM, AutoTokenizer
 
     if model_name not in MODEL_CONFIGS:
         print(f"Unknown model: {model_name}")
@@ -315,8 +312,8 @@ def run_transformers_benchmark(
 
         # Apply TorchAO quantization
         try:
-            from torchao.quantization import quantize_
             from torchao.prototype.mx_formats.config import MXLinearConfig, MXLinearRecipeName
+            from torchao.quantization import quantize_
 
             if precision == "mxfp8":
                 # Use MXFP8 recipe - try CUBLAS first, fallback to emulated
@@ -422,7 +419,7 @@ def run_transformers_benchmark(
         timestamp=datetime.now().isoformat(),
     )
 
-    print(f"\nResults:")
+    print("\nResults:")
     print(f"  Prefill: {result.prefill_tokens_per_sec:,.0f} tokens/sec")
     print(f"  Decode:  {result.decode_tokens_per_sec:,.0f} tokens/sec")
     print(f"  TTFT:    {result.time_to_first_token_ms:.2f} ms")

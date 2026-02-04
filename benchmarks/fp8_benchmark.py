@@ -19,11 +19,11 @@ import torch
 import torch.nn as nn
 
 from benchmarks.utils import (
-    get_gpu_info,
-    save_results,
-    print_results_table,
     calculate_tflops,
     cleanup_gpu_memory,
+    get_gpu_info,
+    print_results_table,
+    save_results,
 )
 
 
@@ -155,7 +155,7 @@ def benchmark_transformer_linear_layers(
     M = batch_size * seq_len
 
     print(f"\n{'='*70}")
-    print(f"Transformer Linear Layer Simulation")
+    print("Transformer Linear Layer Simulation")
     print(f"Batch: {batch_size}, Seq: {seq_len}, Hidden: {hidden_size}")
     print(f"{'='*70}")
 
@@ -260,8 +260,8 @@ def benchmark_mx_format(
     print(f"{'='*70}")
 
     try:
-        from torchao.quantization import quantize_
         from torchao.prototype.mx_formats.config import MXLinearConfig, MXLinearRecipeName
+        from torchao.quantization import quantize_
     except ImportError:
         print("TorchAO MX formats not available")
         return None

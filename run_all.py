@@ -7,7 +7,6 @@ This script runs all benchmarks and generates a comprehensive report.
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 from datetime import datetime
@@ -37,7 +36,7 @@ def get_system_info() -> dict:
         try:
             import pynvml
             pynvml.nvmlInit()
-            handle = pynvml.nvmlDeviceGetHandleByIndex(0)
+            pynvml.nvmlDeviceGetHandleByIndex(0)
             info["driver_version"] = pynvml.nvmlSystemGetDriverVersion()
             info["gpu_compute_capability"] = ".".join(
                 str(x) for x in torch.cuda.get_device_capability(0)
@@ -205,6 +204,60 @@ def format_vlm_results(results: list) -> str:
     return "\n".join(output)
 
 
+def format_audio_results(results: list) -> str:
+    """Format audio benchmark results as a table."""
+    if not results:
+        return "No results available.\n"
+
+    # Separate by type (STT, TTS, AudioGen)
+    stt_results = [r for r in results if "audio_duration_sec" in r and "text_length" not in r and "prompt_length" not in r]
+    tts_results = [r for r in results if "text_length" in r]
+    audiogen_results = [r for r in results if "prompt_length" in r]
+
+    output = []
+
+    if stt_results:
+        output.append("\n--- Speech-to-Text ---")
+        output.append(f"{'Model':<25} | {'Precision':<10} | {'Audio(s)':<10} | {'Time(s)':<10} | {'RTFx':<8} | {'VRAM':<8}")
+        output.append("-" * 85)
+        for r in stt_results:
+            model = r.get("model", "unknown")
+            precision = r.get("precision", "").upper()
+            audio_dur = f"{r.get('audio_duration_sec', 0):.1f}"
+            proc_time = f"{r.get('processing_time_sec', 0):.3f}"
+            rtfx = f"{r.get('rtfx', 0):.2f}x"
+            vram = f"{r.get('vram_gb', 0):.1f}GB"
+            output.append(f"{model:<25} | {precision:<10} | {audio_dur:<10} | {proc_time:<10} | {rtfx:<8} | {vram:<8}")
+
+    if tts_results:
+        output.append("\n--- Text-to-Speech ---")
+        output.append(f"{'Model':<25} | {'Precision':<10} | {'Text Len':<10} | {'Audio(s)':<10} | {'RTFx':<8} | {'VRAM':<8}")
+        output.append("-" * 85)
+        for r in tts_results:
+            model = r.get("model", "unknown")
+            precision = r.get("precision", "").upper()
+            text_len = str(r.get("text_length", 0))
+            audio_dur = f"{r.get('audio_duration_sec', 0):.2f}"
+            rtfx = f"{r.get('rtfx', 0):.2f}x"
+            vram = f"{r.get('vram_gb', 0):.1f}GB"
+            output.append(f"{model:<25} | {precision:<10} | {text_len:<10} | {audio_dur:<10} | {rtfx:<8} | {vram:<8}")
+
+    if audiogen_results:
+        output.append("\n--- Audio Generation ---")
+        output.append(f"{'Model':<25} | {'Precision':<10} | {'Audio(s)':<10} | {'Time(s)':<10} | {'RTFx':<8} | {'VRAM':<8}")
+        output.append("-" * 85)
+        for r in audiogen_results:
+            model = r.get("model", "unknown")
+            precision = r.get("precision", "").upper()
+            audio_dur = f"{r.get('audio_duration_sec', 0):.2f}"
+            proc_time = f"{r.get('processing_time_sec', 0):.3f}"
+            rtfx = f"{r.get('rtfx', 0):.2f}x"
+            vram = f"{r.get('vram_gb', 0):.1f}GB"
+            output.append(f"{model:<25} | {precision:<10} | {audio_dur:<10} | {proc_time:<10} | {rtfx:<8} | {vram:<8}")
+
+    return "\n".join(output)
+
+
 def generate_report(results: dict, system_info: dict, output_path: str):
     """Generate a comprehensive benchmark report."""
     report = []
@@ -271,6 +324,16 @@ def generate_report(results: dict, system_info: dict, output_path: str):
         report.append("No VLM results available.")
     report.append("")
 
+    # Audio Results
+    report.append("=" * 80)
+    report.append("AUDIO BENCHMARK (STT / TTS / Audio Generation)")
+    report.append("=" * 80)
+    if "audio_benchmark" in results:
+        report.append(format_audio_results(results["audio_benchmark"].get("results", [])))
+    else:
+        report.append("No audio benchmark results available.")
+    report.append("")
+
     report.append("=" * 80)
     report.append("END OF REPORT")
     report.append("=" * 80)
@@ -296,7 +359,7 @@ def main():
         type=str,
         nargs="+",
         default=["llm", "image", "finetune"],
-        choices=["llm", "image", "finetune", "vlm", "all"],
+        choices=["llm", "image", "finetune", "vlm", "audio", "all"],
         help="Benchmarks to run. Default: llm, image, finetune.",
     )
     parser.add_argument(
@@ -342,7 +405,7 @@ def main():
 
     # Determine which benchmarks to run
     if "all" in args.benchmarks:
-        benchmarks_to_run = ["llm", "image", "finetune", "vlm"]
+        benchmarks_to_run = ["llm", "image", "finetune", "vlm", "audio"]
     else:
         benchmarks_to_run = args.benchmarks
 
@@ -370,6 +433,10 @@ def main():
             "vlm": {
                 "script": benchmarks_dir / "vlm_benchmark.py",
                 "args": ["--output", str(results_dir / "vlm_benchmark.json")],
+            },
+            "audio": {
+                "script": benchmarks_dir / "audio_benchmark.py",
+                "args": ["--output", str(results_dir / "audio_benchmark.json")],
             },
         }
 

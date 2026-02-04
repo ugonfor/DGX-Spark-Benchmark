@@ -31,9 +31,13 @@ dependencies = [
     "tabulate>=0.9.0",
     "triton>=3.5.1",
     "nvidia-ml-py>=13.590.48",
+    # Audio processing (Whisper, MusicGen work with transformers)
+    "soundfile>=0.12.0",
 ]
 
 [project.optional-dependencies]
+# Note: parler-tts has transformers version conflict with vllm
+# Install manually: pip install parler-tts (without vllm)
 dev = [
     "pytest>=8.0.0",
     "ruff>=0.4.0",

@@ -16,17 +16,16 @@ import argparse
 import time
 from dataclasses import dataclass
 from datetime import datetime
-from io import BytesIO
 from typing import Optional
 
 import torch
 from PIL import Image
 
 from benchmarks.utils import (
-    get_gpu_memory_gb,
-    save_results,
-    print_results_table,
     cleanup_gpu_memory,
+    get_gpu_memory_gb,
+    print_results_table,
+    save_results,
 )
 
 
@@ -229,7 +228,7 @@ def _run_qwen_vlm_benchmark(
     max_new_tokens: int,
 ) -> Optional[VLMResult]:
     """Run benchmark for Qwen3-VL models."""
-    from transformers import Qwen2_5_VLForConditionalGeneration, AutoProcessor
+    from transformers import AutoProcessor, Qwen2_5_VLForConditionalGeneration
 
     print("Loading Qwen3-VL model and processor...")
 
@@ -577,7 +576,7 @@ def _run_generic_vlm_benchmark(
 
 def _print_vlm_results(result: VLMResult) -> None:
     """Print VLM benchmark results."""
-    print(f"\nResults:")
+    print("\nResults:")
     print(f"  Tokens/sec: {result.tokens_per_sec:,.1f}")
     print(f"  TTFT:       {result.time_to_first_token_ms:.2f} ms")
     print(f"  VRAM:       {result.vram_gb:.1f} GB")

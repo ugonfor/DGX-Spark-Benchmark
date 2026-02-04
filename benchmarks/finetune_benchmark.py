@@ -19,11 +19,10 @@ from typing import Optional
 import torch
 
 from benchmarks.utils import (
-    get_gpu_memory_gb,
-    get_peak_gpu_memory_gb,
-    save_results,
-    print_results_table,
     cleanup_gpu_memory,
+    get_peak_gpu_memory_gb,
+    print_results_table,
+    save_results,
 )
 
 
@@ -118,8 +117,8 @@ def load_model_for_finetuning(
     lora_rank: int = 16,
 ):
     """Load model configured for fine-tuning."""
-    from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig
     from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
     if model_name not in MODEL_CONFIGS:
         raise ValueError(f"Unknown model: {model_name}")
@@ -164,8 +163,8 @@ def load_model_for_finetuning(
     # Apply MXFP8 quantization if requested
     if precision == "mxfp8" and method == "lora":
         try:
-            from torchao.quantization import quantize_
             from torchao.prototype.mx_formats.config import MXLinearConfig
+            from torchao.quantization import quantize_
 
             print("Applying TorchAO MXFP8 quantization for training...")
             config = MXLinearConfig(
@@ -223,7 +222,7 @@ def run_finetune_benchmark(
     Returns:
         FinetuneResult with benchmark metrics
     """
-    from transformers import TrainingArguments, Trainer, DataCollatorForLanguageModeling
+    from transformers import DataCollatorForLanguageModeling, Trainer, TrainingArguments
 
     if model_name not in MODEL_CONFIGS:
         print(f"Unknown model: {model_name}")
@@ -363,7 +362,7 @@ def run_finetune_benchmark(
         timestamp=datetime.now().isoformat(),
     )
 
-    print(f"\nResults:")
+    print("\nResults:")
     print(f"  Samples/second: {result.samples_per_second:.2f}")
     print(f"  Peak VRAM:      {result.peak_vram_gb:.1f} GB")
     print(f"  Total time:     {total_time:.2f} sec for {total_samples} samples")

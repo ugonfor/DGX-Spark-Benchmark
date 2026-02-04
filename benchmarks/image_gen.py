@@ -19,10 +19,10 @@ from typing import Optional
 import torch
 
 from benchmarks.utils import (
-    get_gpu_memory_gb,
-    save_results,
-    print_results_table,
     cleanup_gpu_memory,
+    get_gpu_memory_gb,
+    print_results_table,
+    save_results,
 )
 
 
@@ -84,8 +84,8 @@ MODEL_STEPS = {
 def apply_torchao_quantization(pipe, precision: str):
     """Apply TorchAO quantization to diffusion pipeline components."""
     try:
-        from torchao.quantization import quantize_
         from torchao.prototype.mx_formats.config import MXLinearConfig
+        from torchao.quantization import quantize_
 
         if precision == "mxfp8":
             config = MXLinearConfig(
@@ -134,10 +134,10 @@ def apply_torchao_quantization(pipe, precision: str):
 def load_pipeline(model_name: str, precision: str):
     """Load the appropriate diffusion pipeline for the model and precision."""
     from diffusers import (
-        StableDiffusionXLPipeline,
+        DiffusionPipeline,
         FluxPipeline,
         StableDiffusion3Pipeline,
-        DiffusionPipeline,
+        StableDiffusionXLPipeline,
     )
 
     if model_name not in MODEL_CONFIGS:
@@ -275,13 +275,13 @@ def run_image_gen_benchmark(
         start_time = time.perf_counter()
 
         with torch.no_grad():
-            images = pipe(
+            pipe(
                 prompt=prompts,
                 width=width,
                 height=height,
                 num_inference_steps=num_steps,
                 generator=generator,
-            ).images
+            )
 
         torch.cuda.synchronize()
         end_time = time.perf_counter()
@@ -311,7 +311,7 @@ def run_image_gen_benchmark(
         timestamp=datetime.now().isoformat(),
     )
 
-    print(f"\nResults:")
+    print("\nResults:")
     print(f"  Time per image: {result.seconds_per_image:.2f} sec")
     print(f"  Images/minute:  {result.images_per_minute:.1f}")
     print(f"  VRAM usage:     {result.vram_gb:.1f} GB")
